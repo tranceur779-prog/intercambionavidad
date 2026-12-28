@@ -1,4 +1,3 @@
-const ADMIN_PASSWORD = '1234';
 const COOKIE_NAME = 'navidad_session';
 const DEFAULT_NOTE = '¡Guarda el secreto y sorprende a tu amigo secreto este fin de año!';
 
@@ -178,7 +177,7 @@ async function handleApi(request, env) {
 
   const url = new URL(request.url);
   const isSecure = url.protocol === 'https:';
-  const sessionSecret = env.SESSION_SECRET || 'intercambio-navidad-d1-secret-2026';
+  const sessionSecret = env.SESSION_SECRET || env.ADMIN_PASSWORD || 'intercambio-navidad-d1-secret-2026';
 
   let body = {};
   if (request.method === 'POST') {
@@ -275,8 +274,18 @@ async function handleApi(request, env) {
   }
 
   if (action === 'login_admin') {
+    const adminSecret = String(env.ADMIN_PASSWORD ?? '');
+    if (!adminSecret) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: 'Falta configurar el secreto ADMIN_PASSWORD en Cloudflare → Settings → Variables and Secrets.',
+        },
+        500
+      );
+    }
     const clave = String(body.clave ?? '');
-    if (clave !== ADMIN_PASSWORD) {
+    if (clave !== adminSecret) {
       return jsonResponse({ ok: false, error: 'Contraseña de administrador incorrecta.' }, 401);
     }
     const cookie = await createSessionCookie({ role: 'admin' }, sessionSecret, isSecure);

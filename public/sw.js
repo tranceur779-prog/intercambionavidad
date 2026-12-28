@@ -1,4 +1,4 @@
-const CACHE_NAME = 'intercambio-navidad-v6';
+const CACHE_NAME = 'intercambio-navidad-v7';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
