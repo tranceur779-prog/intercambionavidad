@@ -59,6 +59,7 @@
     $('view-auth').classList.add('hidden');
     $('view-admin').classList.add('hidden');
     $('view-participant').classList.add('hidden');
+    $('btn-open-admin-login').classList.add('hidden');
 
     if (state.role === 'admin') {
       container.classList.add('align-top');
@@ -71,6 +72,7 @@
     } else {
       container.classList.remove('align-top');
       $('view-auth').classList.remove('hidden');
+      $('btn-open-admin-login').classList.remove('hidden');
       renderGuest();
     }
   }
@@ -86,15 +88,6 @@
       subParts.length > 0
         ? subParts.join('  •  ')
         : 'Ingresa con tu usuario y clave para descubrir a quién te toca regalarle.';
-  }
-
-  function switchAuthTab(tab) {
-    $('auth-error').classList.add('hidden');
-    const isAdminTab = tab === 'admin';
-    $('tab-participant').classList.toggle('active', !isAdminTab);
-    $('tab-admin').classList.toggle('active', isAdminTab);
-    $('form-login-user').classList.toggle('hidden', isAdminTab);
-    $('form-login-admin').classList.toggle('hidden', !isAdminTab);
   }
 
   function renderAdmin() {
@@ -116,7 +109,7 @@
     btnDraw.disabled = list.length < 2;
     btnDraw.textContent = ev.sorteo_realizado
       ? '🎲 Volver a Sortear (Nuevo Intercambio)'
-      : '🎲 Realizar Sorteo de Navidad';
+      : '🎲 Realizar Sorteo';
 
     $('btn-reset-draw').classList.toggle('hidden', !ev.sorteo_realizado);
     $('btn-toggle-secrets').textContent = showSecretsInAdmin
@@ -150,9 +143,7 @@
 
         return `
           <tr class="fade-soft">
-            <td data-label="Participante"><div><strong>${idx + 1}. ${escapeHtml(p.nombre)}</strong>
-              ${p.pista_regalo ? `<div style="font-size:0.78rem; color:rgba(255,248,235,0.65); margin-top:2px;">💡 ${escapeHtml(p.pista_regalo)}</div>` : ''}
-            </div></td>
+            <td data-label="Participante"><strong>${idx + 1}. ${escapeHtml(p.nombre)}</strong></td>
             <td data-label="Usuario"><span class="cred-chip">${escapeHtml(p.usuario)}</span></td>
             <td data-label="Clave"><span class="cred-chip">${escapeHtml(p.clave)}</span></td>
             <td data-label="Estado">${estadoHtml}</td>
@@ -175,7 +166,6 @@
     $('p-nombre').value = '';
     $('p-usuario').value = '';
     $('p-clave').value = '';
-    $('p-pista').value = '';
     $('p-form-title').textContent = '➕ Registrar Participante';
     $('btn-save-participant').textContent = '🎁 Guardar';
     $('btn-cancel-edit').classList.add('hidden');
@@ -194,8 +184,6 @@
     if (ev.presupuesto) pills.push(`<span class="pill pill-green">💰 Presupuesto: ${escapeHtml(ev.presupuesto)}</span>`);
     $('user-event-pills').innerHTML = pills.join('');
 
-    $('my-hint-input').value = me.pista_regalo || '';
-
     $('stage-waiting').classList.add('hidden');
     $('stage-ready').classList.add('hidden');
     $('stage-revealed').classList.add('hidden');
@@ -212,13 +200,6 @@
       } else {
         $('stage-revealed').classList.remove('hidden');
         $('revealed-person-name').textContent = me.asignado.nombre;
-        const hintEl = $('revealed-person-hint');
-        if (me.asignado.pista_regalo) {
-          hintEl.textContent = `💡 Pista de regalo: ${me.asignado.pista_regalo}`;
-          hintEl.classList.remove('hidden');
-        } else {
-          hintEl.classList.add('hidden');
-        }
       }
       return;
     }
@@ -277,10 +258,67 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    $('tab-participant').addEventListener('click', () => switchAuthTab('participant'));
-    $('tab-admin').addEventListener('click', () => switchAuthTab('admin'));
+  /* Modales: Admin Login y QR */
+  function openAdminModal() {
+    $('admin-modal-error').classList.add('hidden');
+    $('login-admin-clave').value = '';
+    $('modal-admin-login').classList.remove('hidden');
+    setTimeout(() => $('login-admin-clave').focus(), 60);
+  }
 
+  function closeAdminModal() {
+    $('modal-admin-login').classList.add('hidden');
+  }
+
+  function openQrModal() {
+    const appUrl = window.location.origin + '/';
+    $('qr-url-label').textContent = appUrl;
+    try {
+      $('qr-svg-container').innerHTML = window.createQrSvg(appUrl, 4);
+    } catch (err) {
+      $('qr-svg-container').textContent = 'No se pudo generar el QR.';
+    }
+    $('modal-qr').classList.remove('hidden');
+  }
+
+  function closeQrModal() {
+    $('modal-qr').classList.add('hidden');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // Botón pequeño superior derecho para abrir login de Admin
+    $('btn-open-admin-login').addEventListener('click', openAdminModal);
+    $('btn-close-admin-modal').addEventListener('click', closeAdminModal);
+    $('modal-admin-login').addEventListener('click', (e) => {
+      if (e.target === $('modal-admin-login')) closeAdminModal();
+    });
+
+    // Modal QR en Panel Admin
+    $('btn-show-qr').addEventListener('click', openQrModal);
+    $('btn-close-qr-modal').addEventListener('click', closeQrModal);
+    $('btn-close-qr-btn').addEventListener('click', closeQrModal);
+    $('modal-qr').addEventListener('click', (e) => {
+      if (e.target === $('modal-qr')) closeQrModal();
+    });
+    $('btn-copy-qr-url').addEventListener('click', async () => {
+      const appUrl = window.location.origin + '/';
+      try {
+        await navigator.clipboard.writeText(appUrl);
+        showToast('Enlace de la página copiado 📋');
+      } catch {
+        prompt('Copia este enlace:', appUrl);
+      }
+    });
+
+    // Cerrar modales con Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeAdminModal();
+        closeQrModal();
+      }
+    });
+
+    // Login Participante
     $('form-login-user').addEventListener('submit', async (e) => {
       e.preventDefault();
       $('auth-error').classList.add('hidden');
@@ -297,19 +335,22 @@
       }
     });
 
+    // Login Admin (desde modal)
     $('form-login-admin').addEventListener('submit', async (e) => {
       e.preventDefault();
-      $('auth-error').classList.add('hidden');
+      $('admin-modal-error').classList.add('hidden');
       try {
         await api('login_admin', { clave: $('login-admin-clave').value });
         $('login-admin-clave').value = '';
+        closeAdminModal();
         await refreshState();
       } catch (err) {
-        $('auth-error').textContent = err.message;
-        $('auth-error').classList.remove('hidden');
+        $('admin-modal-error').textContent = err.message;
+        $('admin-modal-error').classList.remove('hidden');
       }
     });
 
+    // Logout
     document.querySelectorAll('[data-logout]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         await api('logout', {});
@@ -320,13 +361,13 @@
       });
     });
 
+    // Admin: Guardar participante
     $('form-participant').addEventListener('submit', async (e) => {
       e.preventDefault();
       const payload = {
         nombre: $('p-nombre').value,
         usuario: $('p-usuario').value,
         clave: $('p-clave').value,
-        pista_regalo: $('p-pista').value,
       };
       try {
         if (editingParticipantId) {
@@ -409,7 +450,7 @@
         const p = list.find((x) => x.id === btn.dataset.copy);
         if (!p) return;
         const link = window.location.origin + '/';
-        const msg = `🎄 ${state.evento.titulo}\nHola ${p.nombre}, entra aquí para descubrir tu Amigo Secreto:\n${link}\n👤 Usuario: ${p.usuario}\n🔑 Clave: ${p.clave}`;
+        const msg = `🎄 ${state.evento.titulo}\nHola ${p.nombre}, entra aquí para descubrir a quién te toca regalarle:\n${link}\n👤 Usuario: ${p.usuario}\n🔑 Clave: ${p.clave}`;
         try {
           await navigator.clipboard.writeText(msg);
           showToast(`Acceso de ${p.nombre} copiado para enviar por WhatsApp 📋`);
@@ -423,7 +464,6 @@
         $('p-nombre').value = p.nombre;
         $('p-usuario').value = p.usuario;
         $('p-clave').value = p.clave;
-        $('p-pista').value = p.pista_regalo || '';
         $('p-form-title').textContent = `✏️ Editando a ${p.nombre}`;
         $('btn-save-participant').textContent = '💾 Actualizar';
         $('btn-cancel-edit').classList.remove('hidden');
@@ -460,17 +500,6 @@
     $('btn-show-private').addEventListener('click', () => {
       privateModeHidden = false;
       renderParticipant();
-    });
-
-    $('form-my-hint').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try {
-        await api('user_update_hint', { pista_regalo: $('my-hint-input').value });
-        showToast('Tu pista de regalo se guardó para tu Amigo Secreto 🎁');
-        await refreshState();
-      } catch (err) {
-        showToast(err.message);
-      }
     });
 
     refreshState();

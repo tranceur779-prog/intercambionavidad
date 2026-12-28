@@ -30,9 +30,6 @@ function randomInt(maxExclusive) {
   return arr[0] % maxExclusive;
 }
 
-/* ==========================================================================
-   Cookies firmadas con HMAC-SHA256 (Web Crypto API)
-   ========================================================================== */
 function toBase64Url(bytes) {
   let binary = '';
   for (let i = 0; i < bytes.length; i++) {
@@ -99,9 +96,6 @@ async function readSession(request, secret) {
   }
 }
 
-/* ==========================================================================
-   Inicialización automática de tablas en Cloudflare D1
-   ========================================================================== */
 async function ensureSchema(db) {
   if (schemaReady) return;
   await db.batch([
@@ -111,14 +105,14 @@ async function ensureSchema(db) {
         titulo TEXT NOT NULL DEFAULT 'Intercambio de Navidad',
         presupuesto TEXT NOT NULL DEFAULT '',
         fecha_intercambio TEXT NOT NULL DEFAULT '',
-        notas TEXT NOT NULL DEFAULT '¡Guarda el secreto y sorprende a tu amigo secreto esta Navidad!',
+        notas TEXT NOT NULL DEFAULT '¡Guarda el secreto y sorprende a tu amigo secreto!',
         sorteo_realizado INTEGER NOT NULL DEFAULT 0,
         fecha_sorteo TEXT
       )
     `),
     db.prepare(`
       INSERT OR IGNORE INTO evento (id, titulo, notas)
-      VALUES (1, 'Intercambio de Navidad', '¡Guarda el secreto y sorprende a tu amigo secreto esta Navidad!')
+      VALUES (1, 'Intercambio de Navidad', '¡Guarda el secreto y sorprende a tu amigo secreto!')
     `),
     db.prepare(`
       CREATE TABLE IF NOT EXISTS participantes (
@@ -157,9 +151,6 @@ async function resetDrawInDb(db) {
   ]);
 }
 
-/* ==========================================================================
-   Manejador de la API (/api)
-   ========================================================================== */
 async function handleApi(request, env) {
   if (!env.DB) {
     return jsonResponse(
@@ -190,7 +181,6 @@ async function handleApi(request, env) {
   const session = await readSession(request, sessionSecret);
   const db = env.DB;
 
-  /* 1. Estado actual según sesión */
   if (action === 'get_state') {
     const evento = await getEvento(db);
 
@@ -206,7 +196,6 @@ async function handleApi(request, env) {
           nombre: p.nombre,
           usuario: p.usuario,
           clave: p.clave,
-          pista_regalo: p.pista_regalo || '',
           revelado: Boolean(p.revelado),
           fecha_revelado: p.fecha_revelado || null,
           asignado_a_nombre: p.asignado_a_id ? byId.get(p.asignado_a_id) || null : null,
@@ -235,14 +224,11 @@ async function handleApi(request, env) {
       let asignado = null;
       if (evento.sorteo_realizado && me.revelado && me.asignado_a_id) {
         const target = await db
-          .prepare('SELECT nombre, pista_regalo FROM participantes WHERE id = ?')
+          .prepare('SELECT nombre FROM participantes WHERE id = ?')
           .bind(me.asignado_a_id)
           .first();
         if (target) {
-          asignado = {
-            nombre: target.nombre,
-            pista_regalo: target.pista_regalo || '',
-          };
+          asignado = { nombre: target.nombre };
         }
       }
 
@@ -254,7 +240,6 @@ async function handleApi(request, env) {
           id: me.id,
           nombre: me.nombre,
           usuario: me.usuario,
-          pista_regalo: me.pista_regalo || '',
           revelado: Boolean(me.revelado),
           fecha_revelado: me.fecha_revelado || null,
           tiene_asignacion: Boolean(evento.sorteo_realizado && me.asignado_a_id),
@@ -277,7 +262,6 @@ async function handleApi(request, env) {
     });
   }
 
-  /* 2. Login Administrador */
   if (action === 'login_admin') {
     const clave = String(body.clave ?? '');
     if (clave !== ADMIN_PASSWORD) {
@@ -287,7 +271,6 @@ async function handleApi(request, env) {
     return jsonResponse({ ok: true }, 200, { 'Set-Cookie': cookie });
   }
 
-  /* 3. Login Participante */
   if (action === 'login_user') {
     const usuarioNorm = normalizeUsername(body.usuario);
     const clave = String(body.clave ?? '').trim();
@@ -305,12 +288,10 @@ async function handleApi(request, env) {
     return jsonResponse({ ok: true }, 200, { 'Set-Cookie': cookie });
   }
 
-  /* 4. Logout */
   if (action === 'logout') {
     return jsonResponse({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie(isSecure) });
   }
 
-  /* 5. Participante: revelar amigo secreto */
   if (action === 'user_reveal') {
     if (session?.role !== 'participant' || !session.id) {
       return jsonResponse({ ok: false, error: 'Debes iniciar sesión primero.' }, 401);
@@ -334,7 +315,7 @@ async function handleApi(request, env) {
     }
 
     const target = await db
-      .prepare('SELECT nombre, pista_regalo FROM participantes WHERE id = ?')
+      .prepare('SELECT nombre FROM participantes WHERE id = ?')
       .bind(me.asignado_a_id)
       .first();
     if (!target) {
@@ -343,26 +324,11 @@ async function handleApi(request, env) {
 
     return jsonResponse({
       ok: true,
-      asignado: {
-        nombre: target.nombre,
-        pista_regalo: target.pista_regalo || '',
-      },
+      asignado: { nombre: target.nombre },
     });
   }
 
-  /* 6. Participante: actualizar su pista de regalo */
-  if (action === 'user_update_hint') {
-    if (session?.role !== 'participant' || !session.id) {
-      return jsonResponse({ ok: false, error: 'Debes iniciar sesión primero.' }, 401);
-    }
-    const pista = String(body.pista_regalo ?? '').trim().slice(0, 240);
-    await db.prepare('UPDATE participantes SET pista_regalo = ? WHERE id = ?').bind(pista, session.id).run();
-    return jsonResponse({ ok: true });
-  }
-
-  /* ========================================================================
-     ACCIONES EXCLUSIVAS DEL ADMINISTRADOR
-     ======================================================================== */
+  /* ACCIONES DEL ADMINISTRADOR */
   if (session?.role !== 'admin') {
     return jsonResponse({ ok: false, error: 'Acceso restringido al administrador.' }, 403);
   }
@@ -372,7 +338,6 @@ async function handleApi(request, env) {
     const usuario = String(body.usuario ?? '').trim();
     const usuarioNorm = normalizeUsername(usuario);
     const clave = String(body.clave ?? '').trim();
-    const pista = String(body.pista_regalo ?? '').trim().slice(0, 240);
 
     if (!nombre || !usuario || !clave) {
       return jsonResponse({ ok: false, error: 'Nombre, usuario y contraseña son obligatorios.' }, 400);
@@ -387,7 +352,7 @@ async function handleApi(request, env) {
       .prepare(
         'INSERT INTO participantes (id, nombre, usuario, usuario_norm, clave, pista_regalo) VALUES (?, ?, ?, ?, ?, ?)'
       )
-      .bind(generateParticipantId(), nombre, usuario, usuarioNorm, clave, pista)
+      .bind(generateParticipantId(), nombre, usuario, usuarioNorm, clave, '')
       .run();
 
     const evento = await getEvento(db);
@@ -404,7 +369,6 @@ async function handleApi(request, env) {
     const usuario = String(body.usuario ?? '').trim();
     const usuarioNorm = normalizeUsername(usuario);
     const clave = String(body.clave ?? '').trim();
-    const pista = String(body.pista_regalo ?? '').trim().slice(0, 240);
 
     if (!id || !nombre || !usuario || !clave) {
       return jsonResponse({ ok: false, error: 'Completa nombre, usuario y contraseña.' }, 400);
@@ -419,10 +383,8 @@ async function handleApi(request, env) {
     }
 
     await db
-      .prepare(
-        'UPDATE participantes SET nombre = ?, usuario = ?, usuario_norm = ?, clave = ?, pista_regalo = ? WHERE id = ?'
-      )
-      .bind(nombre, usuario, usuarioNorm, clave, pista, id)
+      .prepare('UPDATE participantes SET nombre = ?, usuario = ?, usuario_norm = ?, clave = ? WHERE id = ?')
+      .bind(nombre, usuario, usuarioNorm, clave, id)
       .run();
 
     return jsonResponse({ ok: true });
