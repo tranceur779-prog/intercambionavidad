@@ -1,0 +1,7 @@
+{
+  "name": "intercambio-navidad",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Aplicación web de Intercambio de Navidad (Amigo Secreto) en Cloudflare Workers + D1"
+}

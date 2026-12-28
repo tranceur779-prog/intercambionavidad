@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intercambio de Navidad — Amigo Secreto</title>
+  <link rel="stylesheet" href="assets/css/navidad-theme.css" />
+  <link rel="stylesheet" href="assets/css/app-ui.css" />
+</head>
+<body class="navidad-scene">
+
+  <!-- Decoración navideña PNG con desvanecido suave en el fondo -->
+  <img src="assets/img/arbol_navidad.png" alt="Árbol de Navidad nevado" class="corner-tree left" />
+  <img src="assets/img/arbol_navidad.png" alt="Árbol de Navidad nevado" class="corner-tree right" />
+  <img src="assets/img/santa_navidad.png" alt="Santa Claus tierno" class="santa-corner" />
+
+  <main id="main-container" class="navidad-container">
+
+    <!-- 1. VISTA DE ACCESO -->
+    <section id="view-auth" class="auth-wrapper fade-view">
+      <div class="glass-card">
+        <div class="auth-header">
+          <img src="assets/img/santa_navidad.png" alt="Santa Claus" class="auth-santa" />
+          <h1 id="guest-event-title" class="festive-title">Intercambio de Navidad</h1>
+          <p id="guest-event-meta" class="festive-subtitle" style="margin-top:6px;">
+            Ingresa con tu usuario y clave para descubrir a quién te toca regalarle.
+          </p>
+        </div>
+
+        <div class="role-tabs">
+          <button id="tab-participant" class="role-tab active" type="button">🎁 Participante</button>
+          <button id="tab-admin" class="role-tab" type="button">🔐 Administrador</button>
+        </div>
+
+        <div id="auth-error" class="alert-box alert-error hidden"></div>
+
+        <form id="form-login-user" class="fade-soft">
+          <div class="form-group">
+            <label for="login-usuario">Tu Usuario</label>
+            <input id="login-usuario" class="nav-input" type="text" placeholder="Ej: maria" autocomplete="username" required />
+          </div>
+          <div class="form-group">
+            <label for="login-clave">Tu Contraseña</label>
+            <input id="login-clave" class="nav-input" type="password" placeholder="Ingresa la clave que te dieron" autocomplete="current-password" required />
+          </div>
+          <button class="btn-navidad btn-full" type="submit">✨ Entrar a mi Perfil</button>
+        </form>
+
+        <form id="form-login-admin" class="hidden fade-soft">
+          <div class="form-group">
+            <label for="login-admin-clave">Contraseña de Administrador</label>
+            <input id="login-admin-clave" class="nav-input" type="password" placeholder="Ingresa la clave de administrador" required />
+          </div>
+          <button class="btn-navidad btn-gold btn-full" type="submit">🎄 Entrar al Panel</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 2. VISTA DE ADMINISTRADOR -->
+    <section id="view-admin" class="hidden fade-view">
+      <div class="top-nav-bar">
+        <div class="brand-mini">
+          <img src="assets/img/adorno_navidad.png" alt="Adorno navideño" />
+          <div>
+            <h2 id="admin-event-title-display">Intercambio de Navidad</h2>
+            <small>Panel de Administrador</small>
+          </div>
+        </div>
+        <button class="btn-navidad btn-sm btn-ghost" type="button" data-logout>🚪 Cerrar Sesión</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Participantes</span>
+          <strong id="stat-total">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>Estado del Sorteo</span>
+          <strong id="stat-estado">Pendiente</strong>
+        </div>
+        <div class="stat-card">
+          <span>Regalos Abiertos</span>
+          <strong id="stat-revelados">0 / 0</strong>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <div class="glass-card">
+          <div class="section-heading">
+            <h3 id="p-form-title">➕ Registrar Participante</h3>
+          </div>
+          <form id="form-participant">
+            <div class="form-group">
+              <label for="p-nombre">Nombre Completo</label>
+              <input id="p-nombre" class="nav-input" type="text" placeholder="Ej: María Fernanda" required />
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="p-usuario">Usuario de Acceso</label>
+                <input id="p-usuario" class="nav-input" type="text" placeholder="Ej: maria" required />
+              </div>
+              <div class="form-group">
+                <label for="p-clave">Contraseña</label>
+                <div style="display:flex; gap:6px;">
+                  <input id="p-clave" class="nav-input" type="text" placeholder="Ej: 4821" required />
+                  <button id="btn-gen-pass" class="btn-navidad btn-sm btn-ghost" type="button" title="Generar PIN aleatorio">🎲</button>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="p-pista">Pista de regalo / gustos (opcional)</label>
+              <input id="p-pista" class="nav-input" type="text" placeholder="Ej: Chocolates, perfumes o ropa talla M" />
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button id="btn-save-participant" class="btn-navidad" type="submit">🎁 Guardar</button>
+              <button id="btn-cancel-edit" class="btn-navidad btn-ghost hidden" type="button">Cancelar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="glass-card">
+          <div class="section-heading">
+            <h3>🎄 Detalles y Sorteo</h3>
+          </div>
+          <form id="form-event-config">
+            <div class="form-group">
+              <label for="ev-titulo">Nombre del Intercambio</label>
+              <input id="ev-titulo" class="nav-input" type="text" placeholder="Intercambio de Navidad" />
+            </div>
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="ev-fecha">Fecha del Intercambio</label>
+                <input id="ev-fecha" class="nav-input" type="text" placeholder="Ej: 24 de Diciembre" />
+              </div>
+              <div class="form-group">
+                <label for="ev-presupuesto">Presupuesto Sugerido</label>
+                <input id="ev-presupuesto" class="nav-input" type="text" placeholder="Ej: $20" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="ev-notas">Mensaje para los participantes</label>
+              <input id="ev-notas" class="nav-input" type="text" placeholder="Ej: ¡Recuerden mantener el secreto!" />
+            </div>
+            <button class="btn-navidad btn-sm btn-gold" type="submit">💾 Guardar Detalles</button>
+          </form>
+
+          <div style="margin-top:18px; padding-top:16px; border-top:1px solid rgba(245,200,76,0.2); display:flex; flex-wrap:wrap; gap:10px;">
+            <button id="btn-run-draw" class="btn-navidad btn-green" type="button">🎲 Realizar Sorteo</button>
+            <button id="btn-reset-draw" class="btn-navidad btn-sm btn-danger hidden" type="button">🔄 Reiniciar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="section-heading">
+          <h3>👥 Participantes Registrados</h3>
+          <button id="btn-toggle-secrets" class="btn-navidad btn-sm btn-ghost" type="button">👁️ Ver Parejas Secretas</button>
+        </div>
+        <div class="table-scroll">
+          <table class="nav-table">
+            <thead>
+              <tr>
+                <th>Participante</th>
+                <th>Usuario</th>
+                <th>Clave</th>
+                <th>Estado</th>
+                <th>Le regala a</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="participants-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. VISTA DEL PARTICIPANTE -->
+    <section id="view-participant" class="profile-wrapper hidden fade-view">
+      <div class="top-nav-bar">
+        <div class="brand-mini">
+          <img src="assets/img/adorno_navidad.png" alt="Adorno navideño" />
+          <div>
+            <h2 id="user-event-title">Intercambio de Navidad</h2>
+            <small>Tu Perfil Navideño</small>
+          </div>
+        </div>
+        <button class="btn-navidad btn-sm btn-ghost" type="button" data-logout>🚪 Salir</button>
+      </div>
+
+      <div class="glass-card profile-hero">
+        <h1 id="user-welcome-name" class="festive-title">¡Hola!</h1>
+        <p id="user-notes-text" class="festive-subtitle" style="margin-top:6px;"></p>
+        <div id="user-event-pills" class="event-meta-pills"></div>
+
+        <div id="stage-waiting" class="hidden fade-soft" style="padding:20px 10px;">
+          <img src="assets/img/santa_navidad.png" alt="Santa esperando" class="santa-mascot" />
+          <h3 class="festive-subtitle" style="color:var(--nav-gold); margin-top:10px; font-size:1.2rem;">
+            ¡Santa todavía está preparando los regalos!
+          </h3>
+          <p style="color:rgba(255,248,235,0.78); margin-top:6px; font-size:0.94rem;">
+            El administrador aún no ha iniciado el sorteo. Vuelve a entrar en unos minutos.
+          </p>
+        </div>
+
+        <div id="stage-ready" class="hidden fade-soft" style="margin-top:14px;">
+          <div class="gift-stage">
+            <img id="user-gift-box" src="assets/img/regalo_navidad.png" alt="Tu regalo secreto" class="gift-box-img" title="Haz clic para abrir tu regalo" />
+            <div id="suspense-text" class="suspense-text">
+              Toca el regalo o presiona el botón para descubrir a tu Amigo Secreto
+            </div>
+          </div>
+          <div style="margin-top:14px;">
+            <button id="btn-reveal-match" class="btn-navidad" type="button">🎁 ¡Descubrir a quién le regalo!</button>
+          </div>
+        </div>
+
+        <div id="stage-revealed" class="hidden" style="margin-top:18px;">
+          <div class="reveal-result-card visible">
+            <img src="assets/img/adorno_navidad.png" alt="Adorno navideño" style="width:54px; height:54px; object-fit:contain;" />
+            <span style="font-size:0.85rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--nav-gold-soft);">
+              🎄 En esta Navidad te toca regalarle a...
+            </span>
+            <div id="revealed-person-name" class="reveal-name"></div>
+            <div id="revealed-person-hint" class="hint-box hidden"></div>
+            <p style="font-size:0.86rem; color:rgba(255,248,235,0.78); margin-top:4px;">
+              🤫 Recuerda mantenerlo en secreto hasta el día del intercambio.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:8px;">
+              <button id="btn-replay-magic" class="btn-navidad btn-sm btn-gold" type="button">✨ Celebrar</button>
+              <button id="btn-hide-private" class="btn-navidad btn-sm btn-ghost" type="button">🙈 Ocultar Pantalla</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="stage-private" class="private-curtain hidden">
+          <img src="assets/img/regalo_navidad.png" alt="Regalo oculto" style="width:86px; margin-bottom:10px; filter:drop-shadow(0 8px 16px rgba(0,0,0,0.4));" />
+          <h3 style="color:var(--nav-gold); margin-bottom:6px;">🙈 Nombre oculto por privacidad</h3>
+          <p style="font-size:0.88rem; color:rgba(255,248,235,0.75); margin-bottom:14px;">
+            Cuando estés solo, presiona el botón para volver a ver a quién le regalas.
+          </p>
+          <button id="btn-show-private" class="btn-navidad btn-sm" type="button">👁️ Mostrar de nuevo</button>
+        </div>
+      </div>
+
+      <div class="glass-card my-hint-card">
+        <div class="section-heading" style="margin-bottom:8px;">
+          <h3>💡 Tu pista para tu Amigo Secreto</h3>
+        </div>
+        <p style="font-size:0.86rem; color:rgba(255,248,235,0.75); margin-bottom:12px;">
+          Escribe qué te gustaría recibir o tus gustos. Solo lo verá la persona a la que le saliste tú.
+        </p>
+        <form id="form-my-hint" class="hint-form-row">
+          <input id="my-hint-input" class="nav-input" style="flex:1; min-width:200px;" type="text" placeholder="Ej: Chocolates, café y color azul..." maxlength="240" />
+          <button class="btn-navidad btn-sm btn-gold" type="submit">💾 Guardar Pista</button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toast-banner" class="toast-banner"></div>
+
+  <script src="assets/js/navidad-effects.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>

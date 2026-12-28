@@ -1,0 +1,194 @@
+(function () {
+  'use strict';
+
+  function initFairyLights() {
+    if (document.querySelector('.fairy-lights-wire')) return;
+    const wire = document.createElement('div');
+    wire.className = 'fairy-lights-wire';
+    const colors = ['gold', 'red', 'warm', 'green'];
+    const count = window.innerWidth < 640 ? 12 : 22;
+
+    for (let i = 0; i < count; i++) {
+      const bulb = document.createElement('span');
+      bulb.className = `fairy-bulb ${colors[i % colors.length]}`;
+      bulb.style.animationDuration = `${1.8 + (i % 4) * 0.45}s`;
+      bulb.style.animationDelay = `${(i * 0.17).toFixed(2)}s`;
+      wire.appendChild(bulb);
+    }
+    document.body.appendChild(wire);
+  }
+
+  function initSnowCanvas() {
+    let canvas = document.getElementById('snow-canvas');
+    if (!canvas) {
+      canvas = document.createElement('canvas');
+      canvas.id = 'snow-canvas';
+      document.body.prepend(canvas);
+    }
+    const ctx = canvas.getContext('2d');
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    const flakeCount = window.innerWidth < 640 ? 50 : 100;
+    const flakes = [];
+
+    function createFlake(randomY = true) {
+      const isGoldSpark = Math.random() < 0.12;
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * height : -12,
+        r: isGoldSpark ? Math.random() * 2.4 + 1.2 : Math.random() * 3.0 + 1.0,
+        speedY: Math.random() * 1.1 + 0.35,
+        speedX: Math.random() * 0.55 - 0.275,
+        swayAmp: Math.random() * 0.85 + 0.3,
+        swayFreq: Math.random() * 0.015 + 0.006,
+        phase: Math.random() * Math.PI * 2,
+        opacity: Math.random() * 0.55 + 0.25,
+        isGoldSpark,
+      };
+    }
+
+    for (let i = 0; i < flakeCount; i++) flakes.push(createFlake(true));
+
+    let tick = 0;
+    function renderSnow() {
+      ctx.clearRect(0, 0, width, height);
+      tick += 1;
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.y += f.speedY;
+        f.x += f.speedX + Math.sin(tick * f.swayFreq + f.phase) * f.swayAmp;
+        if (f.y > height + 10) { flakes[i] = createFlake(false); continue; }
+        if (f.x > width + 10) f.x = -10;
+        if (f.x < -10) f.x = width + 10;
+
+        ctx.beginPath();
+        if (f.isGoldSpark) {
+          const pulse = 0.55 + 0.45 * Math.sin(tick * 0.05 + f.phase);
+          ctx.fillStyle = `rgba(245, 200, 76, ${(f.opacity * pulse).toFixed(2)})`;
+          ctx.shadowColor = 'rgba(245, 200, 76, 0.85)';
+          ctx.shadowBlur = 10;
+        } else {
+          ctx.fillStyle = `rgba(255, 250, 240, ${f.opacity.toFixed(2)})`;
+          ctx.shadowColor = 'rgba(255, 255, 255, 0.35)';
+          ctx.shadowBlur = 4;
+        }
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      requestAnimationFrame(renderSnow);
+    }
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+    renderSnow();
+  }
+
+  let confettiCanvas = null;
+  let confettiCtx = null;
+  let confettiParticles = [];
+  let confettiRunning = false;
+
+  function ensureConfettiCanvas() {
+    if (!confettiCanvas) {
+      confettiCanvas = document.getElementById('confetti-canvas');
+      if (!confettiCanvas) {
+        confettiCanvas = document.createElement('canvas');
+        confettiCanvas.id = 'confetti-canvas';
+        document.body.appendChild(confettiCanvas);
+      }
+      confettiCtx = confettiCanvas.getContext('2d');
+      const resize = () => {
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+      };
+      resize();
+      window.addEventListener('resize', resize);
+    }
+  }
+
+  function animateConfetti() {
+    if (!confettiCtx) return;
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+    for (let i = confettiParticles.length - 1; i >= 0; i--) {
+      const p = confettiParticles[i];
+      p.vy += p.gravity;
+      p.vx *= 0.985;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rotation += p.rotationSpeed;
+      p.alpha -= p.decay;
+
+      if (p.alpha <= 0 || p.y > confettiCanvas.height + 40) {
+        confettiParticles.splice(i, 1);
+        continue;
+      }
+
+      confettiCtx.save();
+      confettiCtx.globalAlpha = Math.max(0, p.alpha);
+      confettiCtx.translate(p.x, p.y);
+      confettiCtx.rotate(p.rotation);
+      confettiCtx.fillStyle = p.color;
+
+      if (p.shape === 'star') {
+        confettiCtx.beginPath();
+        for (let s = 0; s < 5; s++) {
+          confettiCtx.lineTo(0, -p.size);
+          confettiCtx.rotate(Math.PI / 5);
+          confettiCtx.lineTo(0, -p.size * 0.45);
+          confettiCtx.rotate(Math.PI / 5);
+        }
+        confettiCtx.closePath();
+        confettiCtx.fill();
+      } else {
+        confettiCtx.fillRect(-p.size / 2, -p.size * 0.35, p.size, p.size * 0.7);
+      }
+      confettiCtx.restore();
+    }
+
+    if (confettiParticles.length > 0) {
+      requestAnimationFrame(animateConfetti);
+    } else {
+      confettiRunning = false;
+    }
+  }
+
+  window.lanzarMagiaNavidad = function (originX, originY, amount = 130) {
+    ensureConfettiCanvas();
+    const x = typeof originX === 'number' ? originX : window.innerWidth / 2;
+    const y = typeof originY === 'number' ? originY : window.innerHeight * 0.48;
+    const palette = ['#f5c84c', '#ffe8a3', '#e6223f', '#2ecc71', '#ffffff', '#ff9f43'];
+
+    for (let i = 0; i < amount; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = Math.random() * 11 + 3.5;
+      confettiParticles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 4.5,
+        gravity: 0.22 + Math.random() * 0.1,
+        size: Math.random() * 9 + 5,
+        color: palette[Math.floor(Math.random() * palette.length)],
+        shape: Math.random() < 0.42 ? 'star' : 'rect',
+        rotation: Math.random() * Math.PI * 2,
+        rotationSpeed: (Math.random() - 0.5) * 0.24,
+        alpha: 1,
+        decay: 0.008 + Math.random() * 0.008,
+      });
+    }
+
+    if (!confettiRunning) {
+      confettiRunning = true;
+      animateConfetti();
+    }
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initFairyLights();
+    initSnowCanvas();
+  });
+})();
