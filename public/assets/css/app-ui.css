@@ -74,16 +74,14 @@
     0 0 42px rgba(245, 200, 76, 0.14),
     inset 0 1px 0 rgba(255, 248, 220, 0.22);
   overflow: hidden;
-  animation: loginGlowPulse 5.5s ease-in-out infinite alternate;
 }
 
-@keyframes loginGlowPulse {
-  0% {
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58), 0 0 32px rgba(245, 200, 76, 0.12), inset 0 1px 0 rgba(255, 248, 220, 0.2);
-  }
-  100% {
-    box-shadow: 0 26px 68px rgba(0, 0, 0, 0.6), 0 0 48px rgba(245, 200, 76, 0.24), inset 0 1px 0 rgba(255, 248, 220, 0.28);
-  }
+.field-hint {
+  display: block;
+  margin-top: 5px;
+  font-size: 0.76rem;
+  color: rgba(255, 248, 235, 0.66);
+  line-height: 1.35;
 }
 
 .login-corner-ornament {
@@ -276,6 +274,7 @@
 }
 .nav-input:focus, .nav-textarea:focus { border-color: var(--nav-gold); background: rgba(5, 16, 24, 0.86); box-shadow: 0 0 0 3px rgba(245, 200, 76, 0.18); }
 .nav-input::placeholder, .nav-textarea::placeholder { color: rgba(255, 248, 235, 0.38); }
+.secret-pin-input { -webkit-text-security: disc; text-security: disc; }
 
 .btn-full { width: 100%; }
 .btn-sm { min-height: 36px; padding: 6px 13px; font-size: 0.84rem; }

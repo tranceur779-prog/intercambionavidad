@@ -18,6 +18,51 @@
     document.body.appendChild(wire);
   }
 
+  function preventMobileZoom() {
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+      document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+    });
+
+    document.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches && e.touches.length > 1) e.preventDefault();
+      },
+      { passive: false }
+    );
+
+    let lastTouchEnd = 0;
+    document.addEventListener(
+      'touchend',
+      (e) => {
+        const now = Date.now();
+        if (now - lastTouchEnd <= 300) {
+          const tag = (e.target && e.target.tagName) || '';
+          if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'BUTTON') {
+            e.preventDefault();
+          }
+        }
+        lastTouchEnd = now;
+      },
+      { passive: false }
+    );
+  }
+
+  function makeGlowSprite(size, innerColor, outerColor) {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const g = c.getContext('2d');
+    const half = size / 2;
+    const grad = g.createRadialGradient(half, half, 0, half, half, half);
+    grad.addColorStop(0, innerColor);
+    grad.addColorStop(0.45, outerColor);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+    return c;
+  }
+
   function initSnowCanvas() {
     let canvas = document.getElementById('snow-canvas');
     if (!canvas) {
@@ -25,25 +70,28 @@
       canvas.id = 'snow-canvas';
       document.body.prepend(canvas);
     }
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: true });
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
-    const flakeCount = window.innerWidth < 640 ? 55 : 105;
+    const whiteSprite = makeGlowSprite(24, 'rgba(255,252,245,0.95)', 'rgba(255,252,245,0.35)');
+    const goldSprite = makeGlowSprite(28, 'rgba(255,232,163,1)', 'rgba(245,200,76,0.42)');
+
+    const flakeCount = window.innerWidth < 640 ? 36 : 68;
     const flakes = [];
 
     function createFlake(randomY = true) {
-      const isGoldSpark = Math.random() < 0.14;
+      const isGoldSpark = Math.random() < 0.16;
       return {
         x: Math.random() * width,
-        y: randomY ? Math.random() * height : -12,
-        r: isGoldSpark ? Math.random() * 2.4 + 1.2 : Math.random() * 3.0 + 1.0,
-        speedY: Math.random() * 1.1 + 0.35,
-        speedX: Math.random() * 0.55 - 0.275,
-        swayAmp: Math.random() * 0.85 + 0.3,
-        swayFreq: Math.random() * 0.015 + 0.006,
+        y: randomY ? Math.random() * height : -14,
+        size: isGoldSpark ? Math.random() * 8 + 7 : Math.random() * 7 + 5,
+        speedY: Math.random() * 0.95 + 0.35,
+        speedX: Math.random() * 0.45 - 0.225,
+        swayAmp: Math.random() * 0.65 + 0.22,
+        swayFreq: Math.random() * 0.014 + 0.006,
         phase: Math.random() * Math.PI * 2,
-        opacity: Math.random() * 0.55 + 0.25,
+        opacity: Math.random() * 0.55 + 0.3,
         isGoldSpark,
       };
     }
@@ -51,39 +99,47 @@
     for (let i = 0; i < flakeCount; i++) flakes.push(createFlake(true));
 
     let tick = 0;
+    let rafId = null;
+
     function renderSnow() {
+      if (document.hidden) {
+        rafId = null;
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
       tick += 1;
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         f.y += f.speedY;
         f.x += f.speedX + Math.sin(tick * f.swayFreq + f.phase) * f.swayAmp;
-        if (f.y > height + 10) { flakes[i] = createFlake(false); continue; }
-        if (f.x > width + 10) f.x = -10;
-        if (f.x < -10) f.x = width + 10;
+        if (f.y > height + 14) { flakes[i] = createFlake(false); continue; }
+        if (f.x > width + 14) f.x = -14;
+        if (f.x < -14) f.x = width + 14;
 
-        ctx.beginPath();
-        if (f.isGoldSpark) {
-          const pulse = 0.55 + 0.45 * Math.sin(tick * 0.05 + f.phase);
-          ctx.fillStyle = `rgba(245, 200, 76, ${(f.opacity * pulse).toFixed(2)})`;
-          ctx.shadowColor = 'rgba(245, 200, 76, 0.85)';
-          ctx.shadowBlur = 10;
-        } else {
-          ctx.fillStyle = `rgba(255, 250, 240, ${f.opacity.toFixed(2)})`;
-          ctx.shadowColor = 'rgba(255, 255, 255, 0.35)';
-          ctx.shadowBlur = 4;
-        }
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = f.isGoldSpark
+          ? f.opacity * (0.55 + 0.45 * Math.sin(tick * 0.05 + f.phase))
+          : f.opacity;
+        ctx.drawImage(f.isGoldSpark ? goldSprite : whiteSprite, f.x - f.size * 0.5, f.y - f.size * 0.5, f.size, f.size);
       }
-      ctx.shadowBlur = 0;
-      requestAnimationFrame(renderSnow);
+      ctx.globalAlpha = 1;
+      rafId = requestAnimationFrame(renderSnow);
     }
 
-    window.addEventListener('resize', () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !rafId) renderSnow();
     });
+
+    let resizePending = false;
+    window.addEventListener('resize', () => {
+      if (resizePending) return;
+      resizePending = true;
+      requestAnimationFrame(() => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        resizePending = false;
+      });
+    });
+
     renderSnow();
   }
 
@@ -188,6 +244,7 @@
   };
 
   document.addEventListener('DOMContentLoaded', () => {
+    preventMobileZoom();
     initFairyLights();
     initSnowCanvas();
   });

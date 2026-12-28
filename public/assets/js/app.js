@@ -109,7 +109,7 @@
     if (list.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="6" class="empty-cell" style="text-align:center; padding:24px; color:rgba(255,248,235,0.65);">
+          <td colspan="7" class="empty-cell" style="text-align:center; padding:24px; color:rgba(255,248,235,0.65);">
             Aún no hay participantes registrados. Usa el formulario de arriba para agregar a las personas del intercambio.
           </td>
         </tr>`;
@@ -130,9 +130,14 @@
           ? `<strong style="color:var(--nav-gold);">${escapeHtml(p.asignado_a_nombre || '—')}</strong>`
           : `<span class="pill pill-muted">🔒 Oculto</span>`;
 
+        const grupoHtml = p.grupo_casa
+          ? `<span class="pill pill-gold">🏠 Casa ${escapeHtml(p.grupo_casa)}</span>`
+          : `<span style="color:rgba(255,248,235,0.45);">—</span>`;
+
         return `
           <tr class="fade-soft">
             <td data-label="Participante"><strong>${idx + 1}. ${escapeHtml(p.nombre)}</strong></td>
+            <td data-label="Casa / Grupo">${grupoHtml}</td>
             <td data-label="Usuario"><span class="cred-chip">${escapeHtml(p.usuario)}</span></td>
             <td data-label="Clave"><span class="cred-chip">${escapeHtml(p.clave)}</span></td>
             <td data-label="Estado">${estadoHtml}</td>
@@ -155,6 +160,7 @@
     $('p-nombre').value = '';
     $('p-usuario').value = '';
     $('p-clave').value = '';
+    $('p-grupo').value = '';
     $('p-form-title').textContent = '➕ Registrar Participante';
     $('btn-save-participant').textContent = '🎁 Guardar';
     $('btn-cancel-edit').classList.add('hidden');
@@ -338,6 +344,7 @@
         nombre: $('p-nombre').value,
         usuario: $('p-usuario').value,
         clave: $('p-clave').value,
+        grupo_casa: $('p-grupo').value.trim(),
       };
       try {
         if (editingParticipantId) {
@@ -432,6 +439,7 @@
         $('p-nombre').value = p.nombre;
         $('p-usuario').value = p.usuario;
         $('p-clave').value = p.clave;
+        $('p-grupo').value = p.grupo_casa || '';
         $('p-form-title').textContent = `✏️ Editando a ${p.nombre}`;
         $('btn-save-participant').textContent = '💾 Actualizar';
         $('btn-cancel-edit').classList.remove('hidden');

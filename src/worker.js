@@ -128,6 +128,7 @@ async function ensureSchema(db) {
         usuario_norm TEXT NOT NULL UNIQUE,
         clave TEXT NOT NULL,
         pista_regalo TEXT NOT NULL DEFAULT '',
+        grupo_casa TEXT NOT NULL DEFAULT '',
         asignado_a_id TEXT,
         revelado INTEGER NOT NULL DEFAULT 0,
         fecha_revelado TEXT,
@@ -135,6 +136,11 @@ async function ensureSchema(db) {
       )
     `),
   ]);
+  try {
+    await db.prepare("ALTER TABLE participantes ADD COLUMN grupo_casa TEXT NOT NULL DEFAULT ''").run();
+  } catch {
+    // La columna grupo_casa ya existe en la tabla
+  }
   schemaReady = true;
 }
 
@@ -202,6 +208,7 @@ async function handleApi(request, env) {
           nombre: p.nombre,
           usuario: p.usuario,
           clave: p.clave,
+          grupo_casa: p.grupo_casa || '',
           revelado: Boolean(p.revelado),
           fecha_revelado: p.fecha_revelado || null,
           asignado_a_nombre: p.asignado_a_id ? byId.get(p.asignado_a_id) || null : null,
@@ -343,6 +350,7 @@ async function handleApi(request, env) {
     const usuario = String(body.usuario ?? '').trim();
     const usuarioNorm = normalizeUsername(usuario);
     const clave = String(body.clave ?? '').trim();
+    const grupoCasa = String(body.grupo_casa ?? '').trim().slice(0, 20);
 
     if (!nombre || !usuario || !clave) {
       return jsonResponse({ ok: false, error: 'Nombre, usuario y contraseña son obligatorios.' }, 400);
@@ -355,9 +363,9 @@ async function handleApi(request, env) {
 
     await db
       .prepare(
-        'INSERT INTO participantes (id, nombre, usuario, usuario_norm, clave, pista_regalo) VALUES (?, ?, ?, ?, ?, ?)'
+        'INSERT INTO participantes (id, nombre, usuario, usuario_norm, clave, pista_regalo, grupo_casa) VALUES (?, ?, ?, ?, ?, ?, ?)'
       )
-      .bind(generateParticipantId(), nombre, usuario, usuarioNorm, clave, '')
+      .bind(generateParticipantId(), nombre, usuario, usuarioNorm, clave, '', grupoCasa)
       .run();
 
     const evento = await getEvento(db);
@@ -374,6 +382,7 @@ async function handleApi(request, env) {
     const usuario = String(body.usuario ?? '').trim();
     const usuarioNorm = normalizeUsername(usuario);
     const clave = String(body.clave ?? '').trim();
+    const grupoCasa = String(body.grupo_casa ?? '').trim().slice(0, 20);
 
     if (!id || !nombre || !usuario || !clave) {
       return jsonResponse({ ok: false, error: 'Completa nombre, usuario y contraseña.' }, 400);
@@ -388,8 +397,8 @@ async function handleApi(request, env) {
     }
 
     await db
-      .prepare('UPDATE participantes SET nombre = ?, usuario = ?, usuario_norm = ?, clave = ? WHERE id = ?')
-      .bind(nombre, usuario, usuarioNorm, clave, id)
+      .prepare('UPDATE participantes SET nombre = ?, usuario = ?, usuario_norm = ?, clave = ?, grupo_casa = ? WHERE id = ?')
+      .bind(nombre, usuario, usuarioNorm, clave, grupoCasa, id)
       .run();
 
     return jsonResponse({ ok: true });
@@ -416,16 +425,100 @@ async function handleApi(request, env) {
   }
 
   if (action === 'admin_run_draw') {
-    const { results } = await db.prepare('SELECT id FROM participantes').all();
+    const { results } = await db.prepare('SELECT id, grupo_casa FROM participantes').all();
     const count = results.length;
     if (count < 2) {
       return jsonResponse({ ok: false, error: 'Se necesitan al menos 2 participantes para realizar el sorteo.' }, 400);
     }
 
-    const ids = results.map((r) => r.id);
-    for (let i = count - 1; i > 0; i--) {
-      const j = randomInt(i + 1);
-      [ids[i], ids[j]] = [ids[j], ids[i]];
+    const items = results.map((r) => ({
+      id: r.id,
+      group: String(r.grupo_casa ?? '').trim(),
+    }));
+
+    const groupCounts = new Map();
+    for (const it of items) {
+      if (it.group) groupCounts.set(it.group, (groupCounts.get(it.group) || 0) + 1);
+    }
+    const maxAllowed = Math.floor(count / 2);
+    for (const [grp, cnt] of groupCounts.entries()) {
+      if (cnt > maxAllowed) {
+        return jsonResponse(
+          {
+            ok: false,
+            error: `No se puede sortear sin repetir casa: el grupo #${grp} tiene ${cnt} de ${count} participantes (máximo ${maxAllowed}). Agrega personas de otras casas o ajusta los números.`,
+          },
+          400
+        );
+      }
+    }
+
+    const isValidCycle = (arr) => {
+      for (let i = 0; i < arr.length; i++) {
+        const a = arr[i];
+        const b = arr[(i + 1) % arr.length];
+        if (a.id === b.id) return false;
+        if (a.group && b.group && a.group === b.group) return false;
+      }
+      return true;
+    };
+
+    const shuffle = (arr) => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = randomInt(i + 1);
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    };
+
+    let cycle = null;
+    const candidate = items.slice();
+    for (let attempt = 0; attempt < 400; attempt++) {
+      shuffle(candidate);
+      if (isValidCycle(candidate)) {
+        cycle = candidate.slice();
+        break;
+      }
+    }
+
+    if (!cycle) {
+      const buckets = new Map();
+      let singleIdx = 0;
+      for (const it of items) {
+        const key = it.group ? `g:${it.group}` : `s:${singleIdx++}`;
+        if (!buckets.has(key)) buckets.set(key, []);
+        buckets.get(key).push(it);
+      }
+      const bucketList = Array.from(buckets.values()).map((b) => shuffle(b));
+      shuffle(bucketList);
+      bucketList.sort((a, b) => b.length - a.length);
+
+      const flat = bucketList.flat();
+      const arranged = new Array(count);
+      let pos = 0;
+      for (let i = 0; i < count; i += 2) arranged[i] = flat[pos++];
+      for (let i = 1; i < count; i += 2) arranged[i] = flat[pos++];
+
+      for (let s = 0; s < count * 4; s++) {
+        const i = randomInt(count);
+        const j = randomInt(count);
+        if (i === j) continue;
+        [arranged[i], arranged[j]] = [arranged[j], arranged[i]];
+        if (!isValidCycle(arranged)) {
+          [arranged[i], arranged[j]] = [arranged[j], arranged[i]];
+        }
+      }
+
+      if (isValidCycle(arranged)) {
+        cycle = arranged;
+      }
+    }
+
+    if (!cycle) {
+      return jsonResponse(
+        { ok: false, error: 'No se pudo generar un sorteo válido con los números de casa actuales. Revisa los grupos.' },
+        400
+      );
     }
 
     const now = new Date().toISOString();
@@ -434,8 +527,8 @@ async function handleApi(request, env) {
     ];
 
     for (let k = 0; k < count; k++) {
-      const giverId = ids[k];
-      const receiverId = ids[(k + 1) % count];
+      const giverId = cycle[k].id;
+      const receiverId = cycle[(k + 1) % count].id;
       stmts.push(
         db
           .prepare('UPDATE participantes SET asignado_a_id = ?, revelado = 0, fecha_revelado = NULL WHERE id = ?')
