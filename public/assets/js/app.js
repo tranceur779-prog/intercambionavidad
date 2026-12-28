@@ -80,14 +80,6 @@
   function renderGuest() {
     const ev = state.evento || {};
     $('guest-event-title').textContent = ev.titulo || 'Intercambio de Navidad';
-    const subParts = [];
-    if (ev.fecha_intercambio) subParts.push(`📅 ${ev.fecha_intercambio}`);
-    if (ev.presupuesto) subParts.push(`🎁 Presupuesto: ${ev.presupuesto}`);
-    if (state.total_participantes > 0) subParts.push(`👥 ${state.total_participantes} participantes`);
-    $('guest-event-meta').textContent =
-      subParts.length > 0
-        ? subParts.join('  •  ')
-        : 'Ingresa con tu usuario y clave para descubrir a quién te toca regalarle.';
   }
 
   function renderAdmin() {
@@ -101,8 +93,6 @@
     $('stat-estado').textContent = ev.sorteo_realizado ? 'Sorteado ✨' : 'Pendiente';
 
     $('ev-titulo').value = ev.titulo || '';
-    $('ev-fecha').value = ev.fecha_intercambio || '';
-    $('ev-presupuesto').value = ev.presupuesto || '';
     $('ev-notas').value = ev.notas || '';
 
     const btnDraw = $('btn-run-draw');
@@ -177,12 +167,8 @@
 
     $('user-event-title').textContent = ev.titulo || 'Intercambio de Navidad';
     $('user-welcome-name').textContent = `¡Hola, ${me.nombre}!`;
-    $('user-notes-text').textContent = ev.notas || '¡Prepárate para descubrir a tu amigo secreto!';
-
-    const pills = [];
-    if (ev.fecha_intercambio) pills.push(`<span class="pill pill-gold">📅 ${escapeHtml(ev.fecha_intercambio)}</span>`);
-    if (ev.presupuesto) pills.push(`<span class="pill pill-green">💰 Presupuesto: ${escapeHtml(ev.presupuesto)}</span>`);
-    $('user-event-pills').innerHTML = pills.join('');
+    $('user-notes-text').textContent =
+      ev.notas || '¡Guarda el secreto y sorprende a tu amigo secreto este fin de año!';
 
     $('stage-waiting').classList.add('hidden');
     $('stage-ready').classList.add('hidden');
@@ -258,7 +244,6 @@
     }
   }
 
-  /* Modales: Admin Login y QR */
   function openAdminModal() {
     $('admin-modal-error').classList.add('hidden');
     $('login-admin-clave').value = '';
@@ -275,7 +260,7 @@
     $('qr-url-label').textContent = appUrl;
     try {
       $('qr-svg-container').innerHTML = window.createQrSvg(appUrl, 4);
-    } catch (err) {
+    } catch {
       $('qr-svg-container').textContent = 'No se pudo generar el QR.';
     }
     $('modal-qr').classList.remove('hidden');
@@ -286,14 +271,12 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    // Botón pequeño superior derecho para abrir login de Admin
     $('btn-open-admin-login').addEventListener('click', openAdminModal);
     $('btn-close-admin-modal').addEventListener('click', closeAdminModal);
     $('modal-admin-login').addEventListener('click', (e) => {
       if (e.target === $('modal-admin-login')) closeAdminModal();
     });
 
-    // Modal QR en Panel Admin
     $('btn-show-qr').addEventListener('click', openQrModal);
     $('btn-close-qr-modal').addEventListener('click', closeQrModal);
     $('btn-close-qr-btn').addEventListener('click', closeQrModal);
@@ -310,7 +293,6 @@
       }
     });
 
-    // Cerrar modales con Escape
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         closeAdminModal();
@@ -318,7 +300,6 @@
       }
     });
 
-    // Login Participante
     $('form-login-user').addEventListener('submit', async (e) => {
       e.preventDefault();
       $('auth-error').classList.add('hidden');
@@ -335,7 +316,6 @@
       }
     });
 
-    // Login Admin (desde modal)
     $('form-login-admin').addEventListener('submit', async (e) => {
       e.preventDefault();
       $('admin-modal-error').classList.add('hidden');
@@ -350,7 +330,6 @@
       }
     });
 
-    // Logout
     document.querySelectorAll('[data-logout]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         await api('logout', {});
@@ -361,7 +340,6 @@
       });
     });
 
-    // Admin: Guardar participante
     $('form-participant').addEventListener('submit', async (e) => {
       e.preventDefault();
       const payload = {
@@ -395,8 +373,6 @@
       try {
         await api('admin_update_event', {
           titulo: $('ev-titulo').value,
-          fecha_intercambio: $('ev-fecha').value,
-          presupuesto: $('ev-presupuesto').value,
           notas: $('ev-notas').value,
         });
         showToast('Detalles del intercambio guardados 🎁');

@@ -29,11 +29,11 @@
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
 
-    const flakeCount = window.innerWidth < 640 ? 50 : 100;
+    const flakeCount = window.innerWidth < 640 ? 55 : 105;
     const flakes = [];
 
     function createFlake(randomY = true) {
-      const isGoldSpark = Math.random() < 0.12;
+      const isGoldSpark = Math.random() < 0.14;
       return {
         x: Math.random() * width,
         y: randomY ? Math.random() * height : -12,

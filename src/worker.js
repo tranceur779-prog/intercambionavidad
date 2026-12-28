@@ -1,5 +1,6 @@
 const ADMIN_PASSWORD = '1234';
 const COOKIE_NAME = 'navidad_session';
+const DEFAULT_NOTE = '¡Guarda el secreto y sorprende a tu amigo secreto este fin de año!';
 
 let schemaReady = false;
 
@@ -105,15 +106,20 @@ async function ensureSchema(db) {
         titulo TEXT NOT NULL DEFAULT 'Intercambio de Navidad',
         presupuesto TEXT NOT NULL DEFAULT '',
         fecha_intercambio TEXT NOT NULL DEFAULT '',
-        notas TEXT NOT NULL DEFAULT '¡Guarda el secreto y sorprende a tu amigo secreto!',
+        notas TEXT NOT NULL DEFAULT '¡Guarda el secreto y sorprende a tu amigo secreto este fin de año!',
         sorteo_realizado INTEGER NOT NULL DEFAULT 0,
         fecha_sorteo TEXT
       )
     `),
     db.prepare(`
       INSERT OR IGNORE INTO evento (id, titulo, notas)
-      VALUES (1, 'Intercambio de Navidad', '¡Guarda el secreto y sorprende a tu amigo secreto!')
-    `),
+      VALUES (1, 'Intercambio de Navidad', ?)
+    `).bind(DEFAULT_NOTE),
+    db.prepare(`
+      UPDATE evento
+      SET notas = ?
+      WHERE id = 1 AND notas LIKE '%esta Navidad%'
+    `).bind(DEFAULT_NOTE),
     db.prepare(`
       CREATE TABLE IF NOT EXISTS participantes (
         id TEXT PRIMARY KEY,
@@ -138,7 +144,7 @@ async function getEvento(db) {
     titulo: row?.titulo || 'Intercambio de Navidad',
     presupuesto: row?.presupuesto || '',
     fecha_intercambio: row?.fecha_intercambio || '',
-    notas: row?.notas || '',
+    notas: row?.notas || DEFAULT_NOTE,
     sorteo_realizado: Boolean(row?.sorteo_realizado),
     fecha_sorteo: row?.fecha_sorteo || null,
   };
@@ -215,7 +221,7 @@ async function handleApi(request, env) {
       const me = await db.prepare('SELECT * FROM participantes WHERE id = ?').bind(session.id).first();
       if (!me) {
         return jsonResponse(
-          { ok: true, role: 'guest', evento, total_participantes: 0 },
+          { ok: true, role: 'guest', evento: { titulo: evento.titulo } },
           200,
           { 'Set-Cookie': clearSessionCookie(isSecure) }
         );
@@ -235,7 +241,11 @@ async function handleApi(request, env) {
       return jsonResponse({
         ok: true,
         role: 'participant',
-        evento,
+        evento: {
+          titulo: evento.titulo,
+          notas: evento.notas,
+          sorteo_realizado: evento.sorteo_realizado,
+        },
         perfil: {
           id: me.id,
           nombre: me.nombre,
@@ -248,17 +258,12 @@ async function handleApi(request, env) {
       });
     }
 
-    const countRow = await db.prepare('SELECT COUNT(*) AS total FROM participantes').first();
     return jsonResponse({
       ok: true,
       role: 'guest',
       evento: {
         titulo: evento.titulo,
-        fecha_intercambio: evento.fecha_intercambio,
-        presupuesto: evento.presupuesto,
-        sorteo_realizado: evento.sorteo_realizado,
       },
-      total_participantes: Number(countRow?.total || 0),
     });
   }
 
@@ -298,12 +303,12 @@ async function handleApi(request, env) {
     }
     const evento = await getEvento(db);
     if (!evento.sorteo_realizado) {
-      return jsonResponse({ ok: false, error: 'El administrador aún no ha realizado el sorteo.' }, 400);
+      return jsonResponse({ ok: false, error: 'El sorteo aún no está disponible.' }, 400);
     }
 
     const me = await db.prepare('SELECT * FROM participantes WHERE id = ?').bind(session.id).first();
     if (!me || !me.asignado_a_id) {
-      return jsonResponse({ ok: false, error: 'Aún no tienes una persona asignada. Consulta al administrador.' }, 400);
+      return jsonResponse({ ok: false, error: 'Aún no tienes una persona asignada.' }, 400);
     }
 
     if (!me.revelado) {
@@ -401,7 +406,7 @@ async function handleApi(request, env) {
     const titulo = String(body.titulo ?? '').trim() || 'Intercambio de Navidad';
     const presupuesto = String(body.presupuesto ?? '').trim();
     const fecha = String(body.fecha_intercambio ?? '').trim();
-    const notas = String(body.notas ?? '').trim();
+    const notas = String(body.notas ?? '').trim() || DEFAULT_NOTE;
 
     await db
       .prepare('UPDATE evento SET titulo = ?, presupuesto = ?, fecha_intercambio = ?, notas = ? WHERE id = 1')

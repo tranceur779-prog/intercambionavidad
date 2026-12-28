@@ -13,7 +13,6 @@
   --nav-green: #146b3a;
   --nav-cream: #fff8eb;
   --nav-glass: rgba(8, 21, 31, 0.64);
-  --nav-glass-strong: rgba(8, 21, 31, 0.78);
   --nav-border-gold: rgba(245, 200, 76, 0.28);
   --nav-shadow-deep: 0 24px 64px rgba(0, 0, 0, 0.52);
   --font-festive: 'Georgia', 'Palatino Linotype', 'Book Antiqua', serif;
@@ -37,8 +36,8 @@ html, body {
   min-height: 100vh;
   min-height: 100dvh;
   background:
-    radial-gradient(ellipse at 50% 35%, rgba(245, 200, 76, 0.08) 0%, transparent 58%),
-    linear-gradient(180deg, rgba(6, 19, 28, 0.68) 0%, rgba(6, 19, 28, 0.52) 45%, rgba(6, 19, 28, 0.92) 100%),
+    radial-gradient(ellipse at 50% 35%, rgba(245, 200, 76, 0.09) 0%, transparent 58%),
+    linear-gradient(180deg, rgba(6, 19, 28, 0.66) 0%, rgba(6, 19, 28, 0.5) 45%, rgba(6, 19, 28, 0.92) 100%),
     url('../img/bg_navidad.png') center center / cover no-repeat fixed;
   isolation: isolate;
 }
@@ -55,7 +54,7 @@ html, body {
   pointer-events: none;
 }
 
-#snow-canvas { z-index: 2; opacity: 0.9; }
+#snow-canvas { z-index: 2; opacity: 0.92; }
 #confetti-canvas { z-index: 50; }
 
 .fairy-lights-wire {
@@ -197,7 +196,7 @@ html, body {
   font-family: var(--font-festive);
   font-style: italic;
   font-weight: 700;
-  font-size: clamp(1.75rem, 4.2vw, 2.75rem);
+  font-size: clamp(1.75rem, 4.2vw, 2.7rem);
   line-height: 1.1;
   letter-spacing: 0.01em;
   background: linear-gradient(180deg, #fff8dc 0%, #f5c84c 58%, #d99724 100%);
@@ -209,9 +208,9 @@ html, body {
 
 .festive-subtitle {
   font-family: var(--font-serif);
-  font-size: clamp(0.92rem, 1.8vw, 1.08rem);
+  font-size: clamp(0.92rem, 1.8vw, 1.06rem);
   line-height: 1.45;
-  color: rgba(255, 248, 235, 0.82);
+  color: rgba(255, 248, 235, 0.84);
 }
 
 .btn-navidad {

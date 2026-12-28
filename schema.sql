@@ -3,13 +3,13 @@ CREATE TABLE IF NOT EXISTS evento (
   titulo TEXT NOT NULL DEFAULT 'Intercambio de Navidad',
   presupuesto TEXT NOT NULL DEFAULT '',
   fecha_intercambio TEXT NOT NULL DEFAULT '',
-  notas TEXT NOT NULL DEFAULT '¡Guarda el secreto y sorprende a tu amigo secreto!',
+  notas TEXT NOT NULL DEFAULT '¡Guarda el secreto y sorprende a tu amigo secreto este fin de año!',
   sorteo_realizado INTEGER NOT NULL DEFAULT 0,
   fecha_sorteo TEXT
 );
 
 INSERT OR IGNORE INTO evento (id, titulo, notas)
-VALUES (1, 'Intercambio de Navidad', '¡Guarda el secreto y sorprende a tu amigo secreto!');
+VALUES (1, 'Intercambio de Navidad', '¡Guarda el secreto y sorprende a tu amigo secreto este fin de año!');
 
 CREATE TABLE IF NOT EXISTS participantes (
   id TEXT PRIMARY KEY,
