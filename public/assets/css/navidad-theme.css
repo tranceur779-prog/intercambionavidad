@@ -22,17 +22,32 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html, body {
+html {
+  height: auto;
+  min-height: 100%;
+  background-color: var(--nav-bg-deep);
+  overflow-x: clip;
+  overflow-y: auto;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  height: auto;
   min-height: 100%;
   font-family: var(--font-ui);
   color: var(--nav-cream);
   background-color: var(--nav-bg-deep);
-  overflow-x: hidden;
-  overscroll-behavior-y: none;
-  touch-action: pan-y;
-  -webkit-text-size-adjust: 100%;
+  overflow-x: clip;
+  overflow-y: visible;
   -webkit-tap-highlight-color: transparent;
   -webkit-font-smoothing: antialiased;
+}
+
+@media (pointer: coarse) {
+  html, body {
+    touch-action: pan-y;
+    overscroll-behavior-y: none;
+  }
 }
 
 .navidad-scene {

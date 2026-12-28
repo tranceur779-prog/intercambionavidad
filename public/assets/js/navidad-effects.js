@@ -19,6 +19,9 @@
   }
 
   function preventMobileZoom() {
+    const isTouchPhone = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (!isTouchPhone) return;
+
     ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
       document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
     });
