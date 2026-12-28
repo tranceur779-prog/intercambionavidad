@@ -206,6 +206,10 @@
     if (btn.disabled) return;
     btn.disabled = true;
 
+    if (typeof window.prepararAudioSanta === 'function') {
+      window.prepararAudioSanta();
+    }
+
     try {
       const revealPromise = api('user_reveal', {});
       giftImg.classList.add('is-shaking');
@@ -219,7 +223,11 @@
 
       giftImg.classList.remove('is-shaking');
       giftImg.classList.add('is-opened');
-      suspense.textContent = '🎉 ¡Sorpresa!';
+      suspense.textContent = '🎅 ¡Jo, jo, jo! ¡Sorpresa!';
+
+      if (typeof window.reproducirSonidoNavidad === 'function') {
+        window.reproducirSonidoNavidad();
+      }
 
       const rect = giftImg.getBoundingClientRect();
       if (typeof window.lanzarMagiaNavidad === 'function') {
@@ -463,6 +471,9 @@
     $('user-gift-box').addEventListener('click', runGiftRevealSequence);
 
     $('btn-replay-magic').addEventListener('click', () => {
+      if (typeof window.reproducirSonidoNavidad === 'function') {
+        window.reproducirSonidoNavidad();
+      }
       if (typeof window.lanzarMagiaNavidad === 'function') {
         window.lanzarMagiaNavidad(window.innerWidth / 2, window.innerHeight * 0.45, 130);
       }

@@ -246,6 +246,77 @@
     }
   };
 
+  let audioCtx = null;
+
+  function playChristmasChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+      const now = audioCtx.currentTime;
+      const notes = [1046.5, 1318.51, 1567.98, 2093.0]; // C6, E6, G6, C7 sparkle bells
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.085);
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.085);
+        gain.gain.exponentialRampToValueAtTime(0.11, now + idx * 0.085 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.085 + 0.55);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.085);
+        osc.stop(now + idx * 0.085 + 0.58);
+      });
+    } catch {
+      // Ignorar si el navegador restringe Web Audio
+    }
+  }
+
+  window.prepararAudioSanta = function () {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        if (!audioCtx) audioCtx = new AudioCtx();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      }
+      const el = document.getElementById('santa-audio');
+      if (el) {
+        el.muted = true;
+        const p = el.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            el.pause();
+            el.currentTime = 0;
+            el.muted = false;
+          }).catch(() => {
+            el.muted = false;
+          });
+        } else {
+          el.muted = false;
+        }
+      }
+    } catch {
+      // Sin efecto si no está disponible
+    }
+  };
+
+  window.reproducirSonidoNavidad = function () {
+    playChristmasChime();
+    try {
+      const el = document.getElementById('santa-audio');
+      if (!el) return;
+      el.muted = false;
+      el.volume = 1.0;
+      el.currentTime = 0;
+      el.play().catch(() => {});
+    } catch {
+      // Ignorar bloqueo de autoplay si ocurriera
+    }
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     preventMobileZoom();
     initFairyLights();

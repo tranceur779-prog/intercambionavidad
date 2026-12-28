@@ -1,4 +1,4 @@
-const CACHE_NAME = 'intercambio-navidad-v5';
+const CACHE_NAME = 'intercambio-navidad-v6';
 const SHELL_ASSETS = [
   '/',
   '/index.html',
@@ -11,7 +11,8 @@ const SHELL_ASSETS = [
   '/assets/js/app.js',
   '/assets/img/icon-192.png',
   '/assets/img/icon-512.png',
-  '/assets/img/santa_navidad.png'
+  '/assets/img/santa_navidad.png',
+  '/assets/audio/santa_jojojo.mp3'
 ];
 
 self.addEventListener('install', (event) => {
