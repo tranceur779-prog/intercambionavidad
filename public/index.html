@@ -2,12 +2,23 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Intercambio de Navidad — Amigo Secreto</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#06131c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Intercambio" />
+  <title>Intercambio de Fin de Año — Amigo Secreto</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png" />
   <link rel="stylesheet" href="assets/css/navidad-theme.css" />
   <link rel="stylesheet" href="assets/css/app-ui.css" />
 </head>
 <body class="navidad-scene">
+
+  <!-- Fondo fijo extendido para evitar cortes al deslizar en iPhone y Android -->
+  <div class="scene-bg-fixed" aria-hidden="true"></div>
 
   <!-- Decoración navideña PNG con desvanecido suave en el fondo -->
   <img src="assets/img/arbol_navidad.png" alt="Árbol de Navidad nevado" class="corner-tree left" />
@@ -214,18 +225,8 @@
             </p>
             <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:8px;">
               <button id="btn-replay-magic" class="btn-navidad btn-sm btn-gold" type="button">✨ Celebrar</button>
-              <button id="btn-hide-private" class="btn-navidad btn-sm btn-ghost" type="button">🙈 Ocultar Pantalla</button>
             </div>
           </div>
-        </div>
-
-        <div id="stage-private" class="private-curtain hidden">
-          <img src="assets/img/regalo_navidad.png" alt="Regalo oculto" style="width:86px; margin-bottom:10px; filter:drop-shadow(0 8px 16px rgba(0,0,0,0.4));" />
-          <h3 style="color:var(--nav-gold); margin-bottom:6px;">🙈 Nombre oculto por privacidad</h3>
-          <p style="font-size:0.88rem; color:rgba(255,248,235,0.75); margin-bottom:14px;">
-            Cuando estés solo, presiona el botón para volver a ver a quién le regalas.
-          </p>
-          <button id="btn-show-private" class="btn-navidad btn-sm" type="button">👁️ Mostrar de nuevo</button>
         </div>
       </div>
     </section>
@@ -269,6 +270,34 @@
         <button id="btn-copy-qr-url" class="btn-navidad btn-sm btn-gold" type="button">📋 Copiar Enlace</button>
         <button id="btn-close-qr-btn" class="btn-navidad btn-sm btn-ghost" type="button">Cerrar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- BANNER DE INSTALACIÓN COMO APP (PWA) -->
+  <div id="pwa-install-banner" class="pwa-banner hidden" role="region" aria-label="Instalar aplicación">
+    <img src="assets/img/icon-192.png" alt="Ícono de Santa" class="pwa-banner-icon" />
+    <div class="pwa-banner-text">
+      <strong>Instala la App en tu teléfono</strong>
+      <span id="pwa-banner-sub">Ábrela desde tu inicio con el ícono de Santa</span>
+    </div>
+    <button id="btn-pwa-install" class="btn-navidad btn-sm btn-gold pwa-install-btn" type="button">📲 Instalar</button>
+    <button id="btn-pwa-dismiss" class="pwa-dismiss-btn" type="button" aria-label="Cerrar">✕</button>
+  </div>
+
+  <!-- MODAL INSTRUCCIONES INSTALACIÓN EN IPHONE (iOS) -->
+  <div id="modal-ios-install" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-ios-title">
+    <div class="glass-card modal-card fade-view" style="text-align:center;">
+      <button id="btn-close-ios-modal" class="modal-close" type="button" aria-label="Cerrar">✕</button>
+      <img src="assets/img/icon-192.png" alt="Ícono de Santa" style="width:68px; height:68px; border-radius:16px; margin-bottom:10px; box-shadow:0 8px 20px rgba(0,0,0,0.45);" />
+      <h3 id="modal-ios-title" style="font-family:var(--font-serif); color:var(--nav-gold); font-size:1.25rem; margin-bottom:10px;">
+        Instalar en tu iPhone
+      </h3>
+      <ol class="ios-install-steps">
+        <li>Si abriste el enlace desde WhatsApp, toca el ícono de <strong>Safari (🧭)</strong> abajo a la derecha.</li>
+        <li>Toca el botón <strong>Compartir (⬆️)</strong> en la barra inferior.</li>
+        <li>Baja y toca <strong>"Agregar a inicio"</strong> → <strong>Agregar</strong>.</li>
+      </ol>
+      <button id="btn-close-ios-ok" class="btn-navidad btn-sm btn-gold btn-full" type="button" style="margin-top:14px;">¡Entendido!</button>
     </div>
   </div>
 

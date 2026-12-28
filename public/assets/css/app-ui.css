@@ -135,12 +135,12 @@
 .auth-santa {
   position: relative;
   z-index: 1;
-  width: clamp(92px, 15vh, 122px);
+  width: clamp(96px, 16vh, 126px);
   height: auto;
   display: block;
-  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 1) 18%);
-  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 1) 18%);
-  filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.52));
+  background: transparent;
+  border: none;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.36));
   animation: santaBob 3.8s ease-in-out infinite;
 }
 
@@ -356,4 +356,79 @@
 .profile-wrapper { width: 100%; max-width: 720px; margin: 0 auto; }
 .profile-hero { text-align: center; }
 .suspense-text { min-height: 26px; font-family: var(--font-serif); font-size: clamp(0.98rem, 2.6vw, 1.12rem); color: var(--nav-gold-soft); margin-top: 10px; transition: opacity 0.3s ease; }
-.private-curtain { padding: 24px 18px; border-radius: 20px; background: rgba(6, 19, 28, 0.78); border: 1px dashed rgba(245, 200, 76, 0.38); text-align: center; margin-top: 12px; animation: fadeSlideIn 0.45s ease both; }
+/* Banner flotante para instalar la App (PWA) */
+.pwa-banner {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 60;
+  width: min(440px, calc(100vw - 24px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(10, 31, 42, 0.94) 0%, rgba(8, 24, 24, 0.94) 100%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(245, 200, 76, 0.45);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58), 0 0 24px rgba(245, 200, 76, 0.14);
+  animation: fadeSlideIn 0.45s ease both;
+}
+.pwa-banner-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+.pwa-banner-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pwa-banner-text strong {
+  font-size: 0.86rem;
+  color: var(--nav-gold-soft);
+  line-height: 1.2;
+}
+.pwa-banner-text span {
+  font-size: 0.74rem;
+  color: rgba(255, 248, 235, 0.75);
+  line-height: 1.25;
+}
+.pwa-install-btn {
+  flex-shrink: 0;
+  padding: 6px 12px !important;
+  font-size: 0.8rem !important;
+}
+.pwa-dismiss-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 248, 235, 0.7);
+  font-size: 0.78rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pwa-dismiss-btn:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
+
+.ios-install-steps {
+  text-align: left;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: rgba(255, 248, 235, 0.9);
+}
+.ios-install-steps strong { color: var(--nav-gold-soft); }

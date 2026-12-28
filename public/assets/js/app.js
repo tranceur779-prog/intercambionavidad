@@ -6,7 +6,6 @@
   let state = null;
   let showSecretsInAdmin = false;
   let editingParticipantId = null;
-  let privateModeHidden = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -173,7 +172,6 @@
     $('stage-waiting').classList.add('hidden');
     $('stage-ready').classList.add('hidden');
     $('stage-revealed').classList.add('hidden');
-    $('stage-private').classList.add('hidden');
 
     if (!me.tiene_asignacion) {
       $('stage-waiting').classList.remove('hidden');
@@ -181,12 +179,8 @@
     }
 
     if (me.revelado && me.asignado) {
-      if (privateModeHidden) {
-        $('stage-private').classList.remove('hidden');
-      } else {
-        $('stage-revealed').classList.remove('hidden');
-        $('revealed-person-name').textContent = me.asignado.nombre;
-      }
+      $('stage-revealed').classList.remove('hidden');
+      $('revealed-person-name').textContent = me.asignado.nombre;
       return;
     }
 
@@ -234,7 +228,6 @@
 
       state.perfil.revelado = true;
       state.perfil.asignado = res.asignado;
-      privateModeHidden = false;
       renderParticipant();
     } catch (err) {
       giftImg.classList.remove('is-shaking', 'is-opened');
@@ -333,8 +326,7 @@
     document.querySelectorAll('[data-logout]').forEach((btn) => {
       btn.addEventListener('click', async () => {
         await api('logout', {});
-        privateModeHidden = false;
-        showSecretsInAdmin = false;
+          showSecretsInAdmin = false;
         resetParticipantForm();
         await refreshState();
       });
@@ -468,14 +460,64 @@
       }
     });
 
-    $('btn-hide-private').addEventListener('click', () => {
-      privateModeHidden = true;
-      renderParticipant();
+    // Registro de Service Worker e instalación PWA (Android + iPhone)
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    let deferredInstallPrompt = null;
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const dismissedKey = 'navidad_pwa_dismissed';
+
+    const showPwaBanner = () => {
+      if (isStandalone || sessionStorage.getItem(dismissedKey)) return;
+      $('pwa-install-banner').classList.remove('hidden');
+    };
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      showPwaBanner();
     });
 
-    $('btn-show-private').addEventListener('click', () => {
-      privateModeHidden = false;
-      renderParticipant();
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      $('pwa-install-banner').classList.add('hidden');
+      showToast('¡App instalada con éxito! 🎅');
+    });
+
+    if (isIOS && !isStandalone) {
+      setTimeout(showPwaBanner, 900);
+    }
+
+    $('btn-pwa-install').addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice && choice.outcome === 'accepted') {
+          $('pwa-install-banner').classList.add('hidden');
+        }
+      } else if (isIOS) {
+        $('modal-ios-install').classList.remove('hidden');
+      } else {
+        showToast('Abre el menú del navegador y toca "Instalar aplicación" 📲');
+      }
+    });
+
+    $('btn-pwa-dismiss').addEventListener('click', () => {
+      sessionStorage.setItem(dismissedKey, '1');
+      $('pwa-install-banner').classList.add('hidden');
+    });
+
+    const closeIosModal = () => $('modal-ios-install').classList.add('hidden');
+    $('btn-close-ios-modal').addEventListener('click', closeIosModal);
+    $('btn-close-ios-ok').addEventListener('click', closeIosModal);
+    $('modal-ios-install').addEventListener('click', (e) => {
+      if (e.target === $('modal-ios-install')) closeIosModal();
     });
 
     refreshState();
