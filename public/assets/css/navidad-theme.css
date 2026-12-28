@@ -345,6 +345,6 @@ html, body {
 }
 @media (max-width: 480px) {
   .corner-tree { display: none; }
-  .navidad-container { padding: calc(20px + env(safe-area-inset-top, 0px)) 12px calc(86px + env(safe-area-inset-bottom, 0px)); }
+  .navidad-container { padding: calc(20px + env(safe-area-inset-top, 0px)) 12px calc(104px + env(safe-area-inset-bottom, 0px)); }
   .glass-card { padding: 18px 15px; border-radius: 18px; }
 }

@@ -68,6 +68,19 @@
           <button class="btn-navidad btn-full login-submit-btn" type="submit">✨ Entrar a mi Perfil</button>
         </form>
       </div>
+
+      <!-- TARJETA CENTRADA DE INSTALACIÓN DE APP DEBAJO DEL LOGIN -->
+      <div id="pwa-install-banner" class="pwa-login-card hidden fade-soft" role="region" aria-label="Instalar aplicación">
+        <button id="btn-pwa-dismiss" class="pwa-dismiss-btn" type="button" aria-label="Cerrar">✕</button>
+        <div class="pwa-card-top">
+          <img src="assets/img/icon-192.png" alt="Ícono de Santa" class="pwa-banner-icon" />
+          <div class="pwa-banner-text">
+            <strong>Instala la App en tu teléfono</strong>
+            <span id="pwa-banner-sub">Tenla en tu pantalla de inicio con el ícono de Santa</span>
+          </div>
+        </div>
+        <button id="btn-pwa-install" class="btn-navidad btn-sm btn-gold btn-full pwa-install-btn" type="button">📲 Instalar App</button>
+      </div>
     </section>
 
     <!-- 2. VISTA DE ADMINISTRADOR -->
@@ -271,17 +284,6 @@
         <button id="btn-close-qr-btn" class="btn-navidad btn-sm btn-ghost" type="button">Cerrar</button>
       </div>
     </div>
-  </div>
-
-  <!-- BANNER DE INSTALACIÓN COMO APP (PWA) -->
-  <div id="pwa-install-banner" class="pwa-banner hidden" role="region" aria-label="Instalar aplicación">
-    <img src="assets/img/icon-192.png" alt="Ícono de Santa" class="pwa-banner-icon" />
-    <div class="pwa-banner-text">
-      <strong>Instala la App en tu teléfono</strong>
-      <span id="pwa-banner-sub">Ábrela desde tu inicio con el ícono de Santa</span>
-    </div>
-    <button id="btn-pwa-install" class="btn-navidad btn-sm btn-gold pwa-install-btn" type="button">📲 Instalar</button>
-    <button id="btn-pwa-dismiss" class="pwa-dismiss-btn" type="button" aria-label="Cerrar">✕</button>
   </div>
 
   <!-- MODAL INSTRUCCIONES INSTALACIÓN EN IPHONE (iOS) -->
