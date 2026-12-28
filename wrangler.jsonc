@@ -1,10 +1,16 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "intercambio-navidad",
+  "name": "intercambionavidad",
   "main": "src/worker.js",
   "compatibility_date": "2025-01-01",
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_id": "fd6e540d-6df5-4c52-a628-69b8513e7681"
+    }
+  ]
 }
